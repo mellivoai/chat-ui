@@ -733,6 +733,13 @@
   border-radius: 999px;
   font-size: 14px;
 }
+/* A chosen option keeps its colour while the pointer is over it (the dark theme's hover colour used to cover it). */
+.uc-shell .uc-choice button.solid,
+.uc-shell .uc-choice button.solid:hover,
+.uc-shell[data-theme='dark'] .uc-choice button.solid:hover {
+  background: var(--uc-primary, #171717);
+  color: #fff;
+}
 .uc-shell .uc-rating button {
   border: none;
   background: none;
