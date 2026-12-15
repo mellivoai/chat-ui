@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mellivoai/chat-ui/specifications/content-block.schema.json",
+  "title": "ContentBlock",
+  "type": "object",
+  "required": [
+    "id",
+    "order",
+    "category",
+    "type",
+    "payload"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "primitive",
+        "structured_data",
+        "text",
+        "programming_language",
+        "image",
+        "audio",
+        "video",
+        "document",
+        "other",
+        "unknown",
+        "interactive"
+      ]
+    },
+    "type": {
+      "type": "string"
+    },
+    "format": {
+      "type": "string"
+    },
+    "mimeType": {
+      "type": "string"
+    },
+    "encoding": {
+      "type": "string",
+      "default": "utf-8"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "inline",
+            "stream",
+            "external_ref"
+          ]
+        },
+        "data": {},
+        "uri": {
+          "type": "string"
+        },
+        "streamId": {
+          "type": "string"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "filename": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "language": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "derived": {
+      "type": "array",
+      "items": {
+        "$ref": "#"
+      }
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "targetBlockId",
+          "relation"
+        ],
+        "properties": {
+          "targetBlockId": {
+            "type": "string"
+          },
+          "relation": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "type": {
+        "const": "form"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "actions"
+    ],
+    "properties": {
+      "category": {
+        "const": "interactive"
+      },
+      "payload": {
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "kind": {
+            "const": "inline"
+          },
+          "data": {
+            "$ref": "./form.schema.json"
+          }
+        }
+      },
+      "actions": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "$ref": "./action.schema.json"
+        }
+      }
+    }
+  }
+}

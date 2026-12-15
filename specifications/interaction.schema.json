@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mellivoai/chat-ui/specifications/interaction.schema.json",
+  "type": "object",
+  "properties": {
+    "targetBlockId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "targetFieldId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "allowFreeText": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "targetBlockId",
+    "targetFieldId"
+  ]
+}

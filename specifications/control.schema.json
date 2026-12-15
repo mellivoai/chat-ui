@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mellivoai/chat-ui/specifications/control.schema.json",
+  "title": "Form field",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "label": { "type": "string", "minLength": 1 },
+    "type": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A registered control. Built in: text, email, url, tel, date, time, datetime-local, month, number, color, checkbox, textarea, select, radio, segmented, yes-no, toggle, multi-select, range, rating, currency, percentage, date-range. Apps may register more.",
+      "examples": ["text", "number", "select", "segmented", "yes-no", "multi-select", "date-range"]
+    },
+    "value": {
+      "description": "Starting value. Booleans for checkbox, toggle and yes-no; a list for multi-select; { from, to } for date-range.",
+      "type": ["string", "boolean", "number", "null", "array", "object"]
+    },
+    "required": { "type": "boolean" },
+    "isrequired": { "type": "boolean" },
+    "options": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          { "type": "string", "minLength": 1 },
+          {
+            "type": "object",
+            "required": ["value"],
+            "properties": { "value": { "type": "string" }, "label": { "type": "string" } }
+          }
+        ]
+      }
+    },
+    "min": { "type": "number" },
+    "max": { "type": "number" },
+    "step": { "type": ["number", "string"] },
+    "integer": { "type": "boolean", "description": "Numbers must be whole." },
+    "unit": { "type": "string", "description": "Shown beside currency and percentage fields." },
+    "pattern": { "type": "string", "description": "Regular expression the whole text must match." },
+    "patternMessage": { "type": "string" },
+    "maxLength": { "type": "integer", "minimum": 1 },
+    "placeholder": { "type": "string" },
+    "help": { "type": "string", "description": "A short hint under the label." }
+  },
+  "required": ["id", "label", "type"],
+  "if": {
+    "properties": { "type": { "enum": ["select", "radio", "segmented", "multi-select"] } }
+  },
+  "then": { "required": ["options"] }
+}

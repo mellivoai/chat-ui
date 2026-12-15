@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mellivoai/chat-ui/specifications/universal-message.schema.json",
+  "title": "UniversalMessage",
+  "type": "object",
+  "required": [
+    "specVersion",
+    "id",
+    "role",
+    "timestamp",
+    "blocks"
+  ],
+  "properties": {
+    "specVersion": {
+      "enum": [
+        "1.0.0",
+        "1.1.0"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "user",
+        "assistant",
+        "system",
+        "tool"
+      ]
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "$ref": "./content-block.schema.json"
+      }
+    },
+    "interaction": {
+      "$ref": "./interaction.schema.json"
+    }
+  }
+}
