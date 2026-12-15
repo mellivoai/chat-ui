@@ -67,7 +67,10 @@ export class ChatUI {
     footnote = '',
     speechLang = 'en-US',
     loadEditor,
+    injectStyles = true,
   }) {
+    // false when the page adds styles.css itself (e.g. a bundler, or a <style> inside a shadow root).
+    this.injectStyles = injectStyles;
     this.root =
       typeof container === 'string'
         ? document.querySelector(container)
@@ -180,7 +183,7 @@ export class ChatUI {
   }
   async mount() {
     const q = this.q;
-    ensureStyles(this.root);
+    if (this.injectStyles) ensureStyles(this.root);
     this.root.innerHTML =
       '<div class="uc-shell"><aside><header><b>' +
       e(this.name) +

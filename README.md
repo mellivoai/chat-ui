@@ -106,6 +106,9 @@ new ChatUI({
 | `speechLang` | `en-US` | Voice input language, e.g. `hi-IN`, `mr-IN`. |
 | `controlRegistry`, `rendererRegistry`, `plugins` | | Add your own controls and block types. |
 | `loadEditor` | | Optional `() => import(...)` for a code editor in file previews. |
+| `injectStyles` | `true` | Set `false` when you add `styles.css` yourself, e.g. with a bundler: `import css from '@mellivo/chat-ui/styles.css?inline'` (Vite) into a `<style>` inside a shadow root, which also keeps your page's styles and the chat's apart. |
+
+TypeScript declarations are included (`src/index.d.ts`).
 
 ## Formats
 
