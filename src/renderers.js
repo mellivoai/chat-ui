@@ -40,15 +40,15 @@ export class RendererRegistry {
       (b) => `<div class="uc-text uc-md">${renderMarkdown(b.payload?.data ?? '')}</div>`,
     );
     this.register('table', (b, ctx) => renderTable(b, ctx));
-    this.register('sources', (b) => renderSources(b));
+    this.register('sources', (b, ctx) => renderSources(b, ctx));
     this.register('notice', (b) => {
       const d = b.payload?.data ?? {};
       const tone = ['info', 'warning', 'error', 'success'].includes(d.tone) ? d.tone : 'info';
-      return (
-        `<div class="uc-notice uc-notice-${tone}">` +
-        (d.title ? `<strong>${e(d.title)}</strong>` : '') +
-        `<div>${renderMarkdown(typeof d === 'string' ? d : d.text ?? '')}</div></div>`
-      );
+      const body = `<div>${renderMarkdown(typeof d === 'string' ? d : d.text ?? '')}</div>`;
+      // collapsed: only the title shows until the person opens it
+      return d.collapsed && d.title
+        ? `<details class="uc-notice uc-notice-${tone}"><summary>${e(d.title)}</summary>${body}</details>`
+        : `<div class="uc-notice uc-notice-${tone}">` + (d.title ? `<strong>${e(d.title)}</strong>` : '') + body + '</div>';
     });
     this.register(
       'sql',
@@ -185,15 +185,13 @@ export function renderTable(b) {
   return wrap;
 }
 
-// Sources block: { title?, items: [{ title, detail?, url?, quote? }] }, collapsed by default.
-export function renderSources(b) {
-  const d = b.payload?.data ?? {};
-  const items = Array.isArray(d) ? d : Array.isArray(d.items) ? d.items : [];
+export function sourcesHtml(d, canPreview = false) {
+  const items = Array.isArray(d) ? d : Array.isArray(d?.items) ? d.items : [];
   if (!items.length) return '';
   return (
     `<details class="uc-sources"><summary>${e(d.title || `Sources (${items.length})`)}</summary><ol>` +
     items
-      .map((s) => {
+      .map((s, i) => {
         const url = safeUrl(s.url);
         const title = e(s.title ?? s.label ?? s.id ?? 'Source');
         return (
@@ -203,10 +201,28 @@ export function renderSources(b) {
             : `<strong>${title}</strong>`) +
           (s.detail ? ` <span class="uc-muted">${e(s.detail)}</span>` : '') +
           (s.quote ? `<blockquote>${e(s.quote)}</blockquote>` : '') +
+          (canPreview && s.preview ? `<button type="button" class="uc-source-open" data-source="${i}">Show in document</button>` : '') +
           '</li>'
         );
       })
       .join('') +
     '</ol></details>'
   );
+}
+
+// Sources block: { title?, items: [{ title, detail?, url?, quote?, preview? }] }, folded by default.
+// An item with `preview` ({ title, subtitle, text, image?, highlight? }) gets a "Show in document" button that opens
+// the passage in the side pane (the page picture with the passage highlighted, or its words).
+export function renderSources(b, ctx) {
+  const d = b.payload?.data ?? {};
+  const html = sourcesHtml(d, typeof ctx?.openSource === 'function');
+  if (!html || typeof ctx?.openSource !== 'function' || typeof document === 'undefined') return html;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = html;
+  const items = Array.isArray(d) ? d : d.items;
+  wrap.addEventListener('click', (ev) => {
+    const btn = ev.target.closest?.('[data-source]');
+    if (btn) ctx.openSource(items[Number(btn.dataset.source)]?.preview);
+  });
+  return wrap;
 }

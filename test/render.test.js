@@ -64,6 +64,19 @@ it('lists sources and drops unsafe links', () => {
   assert.match(html, /href="https:\/\/a.b"/);
 });
 
+it('offers "Show in document" for sources with a preview, and folds notices', async () => {
+  const { sourcesHtml } = await import('../src/renderers.js');
+  const d = { items: [{ title: 'Clause 4.1', detail: 'policy.pdf, page 3', quote: 'Returns within 30 days.', preview: { text: 'Returns within 30 days.' } },
+                      { title: 'Plain', detail: 'x' }] };
+  const html = sourcesHtml(d, true);
+  assert.equal((html.match(/data-source=/g) || []).length, 1);
+  assert.match(html, /data-source="0"/);
+  assert.ok(!sourcesHtml(d, false).includes('Show in document'));  // no button when the window can't show it
+  const r = new RendererRegistry();
+  assert.match(r.render({ type: 'notice', payload: { data: { title: 'How this was worked out', text: 'a', collapsed: true } } }), /^<details class="uc-notice/);
+  assert.match(r.render({ type: 'notice', payload: { data: { title: 'Note', text: 'a' } } }), /^<div class="uc-notice/);
+});
+
 it('never draws raw HTML or unsafe images', () => {
   const r = new RendererRegistry();
   assert.ok(!r.render({ type: 'html', payload: { data: '<img src=x onerror=1>' } }).includes('<img'));

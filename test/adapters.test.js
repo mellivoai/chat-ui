@@ -58,6 +58,19 @@ it('posts messages and actions as JSON and shows server errors plainly', async (
   await assert.rejects(api.sendMessage(chat.id, buildUserMessage('again')), /Key expired/);
 });
 
+it('loads assets relative to the chat endpoint with the same key', async () => {
+  const seen = [];
+  globalThis.fetch = async (url, init) => {
+    seen.push([url, init.headers.Authorization]);
+    return new Response(new Blob(['img']), { status: 200 });
+  };
+  globalThis.URL.createObjectURL ??= () => 'blob:test';
+  const api = new RestAdapter({ baseUrl: 'https://app.example/v1/chat', headers: { Authorization: 'Bearer k' } });
+  assert.ok((await api.fetchAsset('pages/src_01/9')).startsWith('blob:'));
+  assert.deepEqual(seen[0], ['https://app.example/v1/pages/src_01/9', 'Bearer k']);
+  await assert.rejects(api.fetchAsset('javascript:alert(1)'), /Not a web address/);
+});
+
 it('builds file blocks for attachments', () => {
   const m = buildUserMessage('see file', [{ name: 'rules.pdf', type: 'application/pdf', size: 2048 }]);
   assert.equal(m.blocks.length, 2);

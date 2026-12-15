@@ -235,6 +235,16 @@ export class RestAdapter extends CallbackAdapter {
       const raw = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text();
       return parseResponse ? parseResponse(raw, payload) : raw;
     }
+    // Addresses the server sends (a page picture of a source…) are relative to the chat endpoint and are fetched with the
+    // same headers and credentials, so they work through a forwarding server and with API keys.
+    const fetchAsset = async (uri) => {
+      const base = new URL(baseUrl, globalThis.location?.href ?? 'http://localhost/');
+      const url = new URL(uri, base);
+      if (!/^https?:$/.test(url.protocol)) throw Error('Not a web address');
+      const res = await fetch(url.href, { headers: typeof headers === 'function' ? await headers() : headers, credentials });
+      if (!res.ok) throw Error('Could not load (HTTP ' + res.status + ')');
+      return URL.createObjectURL(await res.blob());
+    };
     super({
       user,
       onSendMessage: (message, { chatId }) => {
@@ -246,5 +256,6 @@ export class RestAdapter extends CallbackAdapter {
       },
       onAction: (action, { chatId }) => post({ type: 'action', chatId, action }),
     });
+    this.fetchAsset = fetchAsset;
   }
 }

@@ -53,7 +53,9 @@ export const blocks: {
   text(text: string): Block;
   notice(text: string, opts?: { tone?: 'info' | 'warning' | 'error' | 'success'; title?: string }): Block;
   table(t: { title?: string; columns: (string | { field: string; title?: string; type?: 'number' })[]; rows: Record<string, unknown>[] }): Block;
-  sources(items: { title: string; detail?: string; url?: string; quote?: string }[], opts?: { title?: string }): Block;
+  sources(items: { title: string; detail?: string; url?: string; quote?: string;
+    preview?: { title?: string; subtitle?: string; text?: string; image?: string; highlight?: [number, number, number, number] } }[],
+    opts?: { title?: string }): Block;
   code(text: string, language?: string): Block;
   form(f: { title?: string; description?: string; fields: Record<string, unknown>[]; submitLabel?: string; cancelLabel?: string; required?: boolean }): Block;
   reply(blocks: Block[], extra?: Record<string, unknown>): { blocks: Block[] };

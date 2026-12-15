@@ -833,6 +833,7 @@ export class ChatUI {
           form: () => this.mountForm(row, b, m),
           onDispose: (fn) => this.cleanups.push(fn),
           openArtifact: (artifactBlock) => this.openFilePreview(artifactBlock),
+          openSource: (preview) => this.openSourcePreview(preview),
           action: (actionId, values) =>
             this.run(async () => {
               await this.api.performAction(this.id, {
@@ -1032,6 +1033,10 @@ export class ChatUI {
   renderFilesPanel(files) {
     const panel = this.q('.files-panel');
     if (!panel) return;
+    if (this.activeSource) {
+      this.renderSourcePane(panel, files);
+      return;
+    }
     if (this.activePreview) {
       this.renderPreviewPane(panel, this.activePreview, files);
       return;
@@ -1135,7 +1140,75 @@ export class ChatUI {
       setTimeout(() => target.classList.remove('uc-highlight'), 1500);
     };
   }
+  // A source of an answer, shown in the side pane: the page picture with the passage highlighted when there is one,
+  // and the passage's own words. preview = { title, subtitle, text, image (address), highlight: [left, top, right, bottom] 0-1 }.
+  async openSourcePreview(preview) {
+    if (!preview) return;
+    this.activePreview = null;
+    this.activeSource = preview;
+    const panel = this.q('.files-panel');
+    if (panel) await this.renderSourcePane(panel, this._lastFiles ?? []);
+  }
+  async renderSourcePane(panel, files = []) {
+    const p = this.activeSource;
+    this._lastFiles = files;
+    panel.hidden = false;
+    panel.classList.add('has-preview');
+    panel.classList.toggle('expanded', this.filesExpanded);
+    panel.style.width = this.filesExpanded ? '' : this.previewPanelWidth + 'px';
+    const box = Array.isArray(p.highlight) && p.highlight.length === 4 ? p.highlight.map(Number) : null;
+    const pct = (v) => Math.max(0, Math.min(100, v * 100)).toFixed(2) + '%';
+    panel.innerHTML =
+      '<div class="files-resizer" role="separator" aria-orientation="vertical" aria-label="Resize preview panel"></div>' +
+      '<div class="artifact-card"><div class="preview-pane-header"><div class="uc-file-info"><strong>' + e(p.title || 'Source') + '</strong>' +
+      (p.subtitle ? '<small>' + e(p.subtitle) + '</small>' : '') +
+      '</div><button type="button" class="preview-close" aria-label="Close" title="Close">×</button></div>' +
+      '<div class="preview-pane-body uc-source-body">' +
+      (p.image
+        ? '<div class="uc-page"><div class="uc-page-loading">Loading the page…</div><img alt="' + e(p.subtitle || 'Page') + '" hidden>' +
+          (box ? '<div class="uc-page-mark" style="left:' + pct(box[0] - 0.01) + ';top:' + pct(box[1] - 0.006) + ';width:' +
+            pct(box[2] - box[0] + 0.02) + ';height:' + pct(box[3] - box[1] + 0.012) + '"></div>' : '') + '</div>'
+        : '') +
+      (p.text ? '<blockquote class="uc-passage">' + e(p.text) + '</blockquote>' : '') +
+      '</div></div>';
+    this.bindResizer(panel.querySelector('.files-resizer'), panel, {
+      side: 'right', min: 300,
+      onStart: () => { this.filesExpanded = false; panel.classList.remove('expanded'); },
+      onResize: (w) => { this.previewPanelWidth = w; },
+    });
+    panel.querySelector('.preview-close').onclick = () => {
+      this.activeSource = null;
+      this.renderFilesPanel(files);
+    };
+    const img = panel.querySelector('.uc-page img');
+    if (img) {
+      try {
+        const src = await this.loadAsset(p.image);
+        if (this.activeSource !== p || !img.isConnected) return;
+        img.onload = () => {
+          panel.querySelector('.uc-page-loading')?.remove();
+          img.hidden = false;
+          panel.querySelector('.uc-page-mark')?.scrollIntoView({ block: 'center' });
+        };
+        img.src = src;
+      } catch {
+        panel.querySelector('.uc-page')?.remove();  // the passage's words are still shown
+      }
+    }
+  }
+  // An address from the server (relative to the chat endpoint, maybe needing the same key) as something <img> can show.
+  async loadAsset(uri) {
+    if (typeof this.api.fetchAsset === 'function') {
+      const url = await this.api.fetchAsset(uri);
+      if (url?.startsWith('blob:')) this.cleanups.push(() => URL.revokeObjectURL(url));
+      return url;
+    }
+    const url = safeUrl(uri, { allowData: true });
+    if (!url) throw Error('Not a safe address');
+    return url;
+  }
   async openFilePreview(block) {
+    this.activeSource = null;
     this.activePreview = block;
     const panel = this.q('.files-panel');
     if (!panel) return;
