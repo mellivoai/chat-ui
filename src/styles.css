@@ -905,9 +905,11 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-y: auto;
 }
 .uc-shell .uc-page {
   position: relative;
+  flex: none; /* never squeezed: the highlight is placed in % of this box, which must be exactly the picture */
   border: 1px solid var(--line);
   border-radius: 6px;
   overflow: hidden;
